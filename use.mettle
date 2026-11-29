@@ -1,15 +1,4 @@
-// raize_session/use — declaring sessions: RzSessionConfig, rz_session_defaults,
-// rz_use_session, rz_csrf_exempt, and the middleware step they install.
-// reference: sessions
-// thread: declarations in the declaration function only; the step runs on workers,
-// the prune tick on the timer thread. Both call the app's SesStore, which must lock.
-//
-// Per request the step: finds the cookie (ses_cookie_find) and looks the session up
-// (ses_lookup: expiry, revocation, flash hand-off); refuses an unsafe method without
-// a valid CSRF token (403) unless the path is exempt; runs the rest of the chain;
-// then rotates when the policy says so (ses_needs_rotation), touches and saves
-// (ses_touch), and writes the cookie when the token changed or clears a stale one.
-// A WebSocket upgrade (an Upgrade header) uses ses_peek instead: read-only, no flash taken.
+// raize_session/use: declaring sessions: RzSessionConfig, rz_session_defaults,
 
 import "std/mem";
 import "ses/session";
@@ -23,27 +12,17 @@ import "raize_app/use";
 import "raize_app/timer";
 import "state";
 
-/// Session settings for rz_use_session. Start from rz_session_defaults() and set
-/// `store`.
 export struct RzSessionConfig {
-  cookie: string;      // cookie name ("rz_session"); a token, `__Host-` prefix welcome
-  idle_s: int64;       // seconds without a request before a session expires (> 0)
-  max_age_s: int64;    // seconds after creation before it expires anyway (>= idle_s)
-  secure: bool;        // Secure attribute (default true; false only for plain-HTTP dev)
-  same_site: string;   // "Lax" (default), "Strict" or "None" (needs secure)
-  store: SesStore*;    // the app's store (required); borrowed for the process
+  cookie: string;
+  idle_s: int64;  // seconds without a request before a session expires (> 0)
+  max_age_s: int64;  // seconds after creation before it expires anyway (>= idle_s)
+  secure: bool;
+  same_site: string;
+  store: SesStore*;
 }
 
 /// The safe defaults: cookie "rz_session", 30 minutes idle, 8 hours absolute,
-/// Secure, SameSite=Lax, no store (set one).
-///
-/// in:      nothing
 /// returns: the settings, to adjust and pass to rz_use_session
-/// owns:    nothing; the strings are literals
-/// thread:  any
-/// example:
-///   var cfg: RzSessionConfig = rz_session_defaults();
-///   cfg.store = &g_store;
 export fn rz_session_defaults() -> RzSessionConfig {
   var c: RzSessionConfig;
   c.cookie = "rz_session";
@@ -67,25 +46,7 @@ fn rz__ses_prune_tick(n: int64) {
   if (g != 0) { ses_prune(&g->m, rz__ses_now()); }
 }
 
-/// Turns on sessions: a middleware step (after the ones declared before it, before
-/// guards and handlers) loads the session from the cookie, refuses unsafe methods
-/// (POST, PUT, PATCH, DELETE) without a valid CSRF token with 403, and after the
-/// handler rotates, saves and sets the cookie. Revoked and expired records are
-/// pruned from the store once a minute.
-///
-/// in:      app  the app
-///          cfg  the settings; cfg.store must be a complete SesStore that outlives
-///               the app and is safe to call from several threads at once
-/// returns: RZ_OK; RZ_E_USAGE (second call, no store) or RZ_E_INVALID (bad
-///          setting); every error is also reported by rz_run, which then refuses
-///          to start
 /// owns:    copies the cookie name; borrows cfg.store for the process
-/// thread:  the declaration function only; the store is then called from worker
-///          threads, the hub thread (rz_conn_session_get) and the timer thread
-/// example:
-///   var cfg: RzSessionConfig = rz_session_defaults();
-///   cfg.store = &g_store;   // your SesStore over your database
-///   rz_use_session(app, cfg);
 export fn rz_use_session(app: RzApp*, cfg: RzSessionConfig) -> int32 {
   if (app == 0) { return RZ_E_USAGE; }
   if (rz__ses_global() != 0) {
@@ -107,7 +68,6 @@ export fn rz_use_session(app: RzApp*, cfg: RzSessionConfig) -> int32 {
   sc.absolute_lifetime = cfg.max_age_s;
   sc.touch_interval = 0;
   if (cfg.idle_s > 120) { sc.touch_interval = 60; }
-  // The key only signs ses_sign values, which raize does not hand out.
   if (cr_random_bytes(&sc.key.b[0], 32) != CR_OK) {
     rz__app_error(app, "rz_use_session: no random bytes for the session key — check getrandom");
     return RZ_E_IO;
@@ -131,17 +91,6 @@ export fn rz_use_session(app: RzApp*, cfg: RzSessionConfig) -> int32 {
   return RZ_OK;
 }
 
-/// Skips the CSRF check for every route under `prefix`: for APIs authenticated by a
-/// token header (rz_use_bearer_auth), which a browser never sends on its own.
-///
-/// in:      app     the app
-///          prefix  "/api" covers /api and /api/...; starts with /; copied
-/// returns: nothing; before rz_use_session, a bad prefix or more than 8 is
-///          reported by rz_run
-/// owns:    nothing kept from the caller
-/// thread:  the declaration function only
-/// example:
-///   rz_csrf_exempt(app, "/api");
 export fn rz_csrf_exempt(app: RzApp*, prefix: string) {
   if (app == 0) { return; }
   var g: Rz_SesGlobal* = rz__ses_global();
@@ -169,7 +118,6 @@ fn rz__ses_under(path: string, prefix: string) -> bool {
   return (int64)path.length == n || path.chars[n] == (uint8)'/';
 }
 
-// True when the request changes state and its path is not exempt.
 fn rz__ses_csrf_needed(ctx: RzContext*) -> bool {
   var req: RzRequest* = ctx->req;
   if (req == 0) { return false; }
@@ -182,7 +130,6 @@ fn rz__ses_csrf_needed(ctx: RzContext*) -> bool {
   return true;
 }
 
-// The x-csrf-token header, else the _csrf form field.
 fn rz__ses_csrf_ok(ctx: RzContext*, r: Rz_SesReq*) -> bool {
   var v: string = rz_ctx_header(ctx, "x-csrf-token");
   if (v.length == 0) { rz_ctx_form(ctx, "_csrf", &v); }
@@ -203,8 +150,6 @@ fn rz__ses_finish(ctx: RzContext*, r: Rz_SesReq*) {
   }
 }
 
-/// internal: raize_session/use (the step rz_use_session installs).
-/// in:      ctx the request; next the rest of the chain
 /// returns: next's status, or 403 / 500 when the step answered itself
 /// owns:    the request state, freed before returning
 export fn rz__mw_session(ctx: RzContext*, next: fn(RzContext*) -> int32) -> int32 {
@@ -216,9 +161,6 @@ export fn rz__mw_session(ctx: RzContext*, next: fn(RzContext*) -> int32) -> int3
   var tok: string = rz_str_empty();
   var found: int32 = ses_cookie_find(rz_ctx_header(ctx, "cookie"), g->cookie, &tok);
   if (found == SES_OK) {
-    // A WebSocket upgrade only reads the session (the page it belongs to takes the
-    // flash): ses_peek leaves flash, last_seen and the record alone, and its
-    // read-only session refuses every write-back below.
     var is_upgrade: bool = rz_ctx_header(ctx, "upgrade").length > 0;
     var lrc: int32 = SES_OK;
     if (is_upgrade) { lrc = ses_peek(&g->m, tok, r->now, &r->s); }

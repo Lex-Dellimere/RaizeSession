@@ -1,12 +1,6 @@
-// Signed values: "value.SIG" where SIG is base64url (43 characters) of
-//   HMAC-SHA256(key, le64(len(purpose)) || purpose || value)
-// under the config secret (cr_hmac_sha256_* from the crypto library). The
-// purpose string separates uses ("remember-me", "unsubscribe-link"), so a
-// value signed for one cannot be replayed as another. The value is not
-// encrypted: anyone can read it; only the key holder can produce it.
-//
-// Key rotation: ses_verify accepts the current key, then prev_key while
-// cfg.has_prev_key, and reports which one matched so the caller can re-sign.
+// Signed values: "value.SIG" where SIG is base64url (43 characters) of HMAC-SHA256(key, le64(len(purpose)) || purpose || value).
+// The purpose separates uses, so a value signed for one cannot be replayed as another. The value is not encrypted.
+// ses_verify accepts the current key, then prev_key while cfg.has_prev_key, and reports which one matched so the caller can re-sign.
 
 import "std/conv";
 import "cryptex/cryptex";
@@ -15,11 +9,6 @@ import "types";
 import "config";
 
 /// SES_SIG_LEN: bytes a signature adds to a value ('.' + 43 base64url).
-/// in: -
-/// returns: 44
-/// owns: nothing
-/// thread: constant
-/// example: var cap: int64 = (int64)v.length + (int64)SES_SIG_LEN;
 export const SES_SIG_LEN: int32 = 44;
 
 fn ses_sig_tag(out: CrHmacSha256*, key: CrKey32*, purpose: string, value: string) -> int32 {
@@ -41,16 +30,7 @@ fn ses_sig_tag(out: CrHmacSha256*, key: CrKey32*, purpose: string, value: string
   return SES_OK;
 }
 
-/// Signs a value: writes "value.SIG" into out.
-/// in: m, an initialized manager; purpose, 1..255 bytes naming the use;
-///   value, any bytes (keep it cookie-safe if it goes in a cookie);
-///   out/cap, the output buffer (needs value.length + SES_SIG_LEN bytes);
-///   out_len, receives the written length
-/// returns: SES_OK; SES_E_SPACE (nothing written); SES_E_ARG (null pointer,
-///   manager not initialized, bad purpose length); SES_E_CRYPTO
 /// owns: out is the caller's; the tag temporaries are wiped
-/// thread: any thread (pure Mettle crypto, cryptex 0.2.0)
-/// example: var b: uint8[256]; var n: int64; ses_sign(&m, "remember", uid, &b[0], 256, &n);
 export fn ses_sign(m: SesManager*, purpose: string, value: string, out: uint8*, cap: int64, out_len: int64*) -> int32 {
   if (m == 0 || out == 0 || out_len == 0 || !m->ready) { return SES_E_ARG; }
   *out_len = 0;
@@ -77,14 +57,7 @@ export fn ses_sign(m: SesManager*, purpose: string, value: string, out: uint8*, 
 }
 
 /// Verifies a signed value in constant time and returns the value part.
-/// in: m, an initialized manager; purpose, the same purpose it was signed
-///   for; signed_value, "value.SIG"; out_value, receives the value;
-///   used_prev, receives true when only prev_key matched (may be 0)
-/// returns: SES_OK; SES_E_INVALID (tampered, wrong key, wrong purpose,
-///   malformed; *out_value is ""); SES_E_ARG; SES_E_CRYPTO
 /// owns: *out_value is a view into signed_value; copy it to keep it
-/// thread: any thread (pure Mettle crypto, cryptex 0.2.0)
-/// example: var uid: string; var old: bool; if (ses_verify(&m, "remember", c, &uid, &old) != SES_OK) { ... }
 export fn ses_verify(m: SesManager*, purpose: string, signed_value: string, out_value: string*, used_prev: bool*) -> int32 {
   if (m == 0 || out_value == 0 || !m->ready) { return SES_E_ARG; }
   *out_value = "";

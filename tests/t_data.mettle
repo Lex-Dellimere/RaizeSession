@@ -1,5 +1,4 @@
 // Session data map (get/set/delete, limits, persistence through the store)
-// and one-shot flash messages.
 
 import "std/io";
 import "std/mem";
@@ -11,7 +10,6 @@ import "tfix";
 
 const T0 = 1700000000;
 
-// A string of n copies of byte c; the caller frees .chars.
 fn rep(c: int32, n: int64) -> string {
   var p: uint8* = (uint8*)malloc(n + 1);
   for i in 0..n {
@@ -57,7 +55,6 @@ fn test_data(m: SesManager*) {
   tc_rc("data: persisted", ses_data_get(&l, "cart", &v), SES_OK);
   tc_str("data: persisted value", v, "43");
   tc_rc("data: persisted count", ses_data_count(&l), 3);
-  // Entry limit: 32 keys.
   var t2: SesToken;
   var s2: SesSession;
   ses_create(m, "many", T0, &t2, &s2);
@@ -70,8 +67,6 @@ fn test_data(m: SesManager*) {
   tc_ok("data: 32 keys fit", all_ok);
   tc_rc("data: 33rd key refused", ses_data_set(&s2, "one-more", "v"), SES_E_LIMIT);
   tc_rc("data: replacing at the limit ok", ses_data_set(&s2, "key5", "w"), SES_OK);
-  // Byte limit: 4096 encoded bytes. Three 1024-byte values plus keys fit
-  // (3 * 1028); a fourth does not.
   var t3: SesToken;
   var s3: SesSession;
   ses_create(m, "bytes", T0, &t3, &s3);
@@ -84,7 +79,6 @@ fn test_data(m: SesManager*) {
   tc_rc("data: exactly full fits", ses_data_set(&s3, "z", rest), SES_OK);
   tc_i64("data: encoded size is the cap", s3.rec.data_len, 4096);
   tc_rc("data: one more byte refused", ses_data_set(&s3, "y", ""), SES_E_LIMIT);
-  // A dead handle refuses everything.
   var dead: SesSession;
   tc_rc("data: dead handle get", ses_data_get(&dead, "a", &v), SES_E_INVALID);
   tc_rc("data: dead handle set", ses_data_set(&dead, "a", "b"), SES_E_INVALID);

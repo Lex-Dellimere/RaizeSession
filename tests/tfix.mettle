@@ -1,5 +1,4 @@
-// Test fixture: a config with a fixed, non-zero key and a manager bound to
-// a fresh test store. Test-only.
+// Test fixture: a config with a fixed, non zero key and a manager bound to a fresh test store. Test only.
 
 import "raize_session/ses/session";
 import "teststore";
@@ -11,7 +10,6 @@ export fn tf_key(k: CrKey32*, seed: int32) {
   }
 }
 
-// Defaults plus key seed 1.
 export fn tf_config(c: SesConfig*) {
   ses_config_defaults(c);
   tf_key(&c->key, 1);

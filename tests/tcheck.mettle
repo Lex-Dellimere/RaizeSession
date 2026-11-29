@@ -1,5 +1,5 @@
-// Shared checks for the session test programs (test-only, not part of the
-// library). Each suite counts checks and prints one result line.
+// Shared checks for the session test programs (test only, not part of the library).
+// Each suite counts checks and prints one result line.
 
 import "std/io";
 import "std/conv";
@@ -41,7 +41,6 @@ export fn tc_i64(name: string, got: int64, want: int64) {
   }
 }
 
-// Prints the suite's one result line; returns the exit code.
 export fn tc_finish(suite: string) -> int32 {
   if (g_tc_fails == 0) {
     println("OK " + suite + " ({g_tc_checks} checks)");

@@ -1,5 +1,4 @@
 // Cookie strings: exact Set-Cookie formats, clear values, option checks,
-// and strict Cookie header parsing (spaces, quotes, duplicates, missing).
 
 import "std/io";
 import "std/conv";
@@ -22,7 +21,6 @@ fn clr(name: string, o: SesCookieOpts*) -> string {
   return str_from_bytes((cstring)&g_buf[0], n);
 }
 
-// Finds name in h; returns "rc N" on error, else "=value".
 fn find(h: string, name: string) -> string {
   var v: string;
   var rc: int32 = ses_cookie_find(h, name, &v);
@@ -75,7 +73,6 @@ fn test_format() {
   var want: string = "sid=abc; Path=/; HttpOnly; Secure; SameSite=Lax";
   tc_rc("format: exact fit", ses_cookie_format(&g_buf[0], (int64)want.length, &n, "sid", "abc", &o), SES_OK);
   tc_rc("format: one short", ses_cookie_format(&g_buf[0], (int64)want.length - 1, &n, "sid", "abc", &o), SES_E_SPACE);
-  // Clear.
   ses_cookie_defaults(&o);
   o.max_age = 500;
   tc_str("clear: defaults", clr("sid", &o), "sid=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");

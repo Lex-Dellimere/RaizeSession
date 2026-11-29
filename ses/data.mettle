@@ -1,11 +1,4 @@
 // Per-session data (a small bounded string map) and flash messages. Both
-// are stored in the record in one encoding: entries of
-//   [key length: 1 byte][value length: 2 bytes, little-endian][key][value]
-// Plain Mettle, no crypto. Changes mark the session dirty; ses_save or
-// ses_touch persists them. Values read are views into the session.
-//
-// A corrupt encoding (from a misbehaving store) is read up to the first bad
-// entry; the rest is ignored, never read out of bounds.
 
 import "std/mem";
 import "std/conv";
@@ -98,14 +91,8 @@ fn ses_kv_key(buf: uint8*, off: int64) -> string {
   return str_from_bytes((cstring)&buf[off + 3], (int64)buf[off]);
 }
 
-/// Reads a session data value.
-/// in: s, a live session; key, 1..SES_DATA_KEY_MAX bytes; out, receives
-///   the value
 /// returns: SES_OK; SES_E_NOT_FOUND (no such key); SES_E_INVALID (s not
-///   live); SES_E_ARG (null pointer, bad key length)
-/// owns: *out is a view into s, valid until s changes; copy it to keep it
-/// thread: any thread (pure Mettle; no crypto call)
-/// example: var cart: string; if (ses_data_get(&s, "cart", &cart) == SES_OK) { ... }
+/// live); SES_E_ARG (null pointer, bad key length)
 export fn ses_data_get(s: SesSession*, key: string, out: string*) -> int32 {
   if (s == 0 || out == 0) { return SES_E_ARG; }
   *out = "";
@@ -117,16 +104,8 @@ export fn ses_data_get(s: SesSession*, key: string, out: string*) -> int32 {
   return SES_OK;
 }
 
-/// Sets (inserts or replaces) a session data value; persisted by the next
-/// ses_save / ses_touch.
-/// in: s, a live session; key, 1..SES_DATA_KEY_MAX bytes; value,
-///   0..SES_DATA_VALUE_MAX bytes (any bytes)
 /// returns: SES_OK; SES_E_LIMIT (key or value too long, more than
-///   SES_DATA_ENTRIES_MAX keys, or SES_DATA_CAP bytes exceeded; s
-///   unchanged); SES_E_INVALID (s not live); SES_E_ARG (null s, empty key)
 /// owns: copies key and value into s
-/// thread: any thread (pure Mettle; no crypto call)
-/// example: ses_data_set(&s, "theme", "dark");
 export fn ses_data_set(s: SesSession*, key: string, value: string) -> int32 {
   if (s == 0 || key.length == 0) { return SES_E_ARG; }
   if (!s->live) { return SES_E_INVALID; }
@@ -151,12 +130,7 @@ export fn ses_data_set(s: SesSession*, key: string, value: string) -> int32 {
   return SES_OK;
 }
 
-/// Deletes a session data key; persisted by the next ses_save / ses_touch.
-/// in: s, a live session; key, 1..SES_DATA_KEY_MAX bytes
 /// returns: SES_OK; SES_E_NOT_FOUND; SES_E_INVALID (s not live); SES_E_ARG
-/// owns: nothing
-/// thread: any thread (pure Mettle; no crypto call)
-/// example: ses_data_del(&s, "cart");
 export fn ses_data_del(s: SesSession*, key: string) -> int32 {
   if (s == 0) { return SES_E_ARG; }
   if (!s->live) { return SES_E_INVALID; }
@@ -170,27 +144,14 @@ export fn ses_data_del(s: SesSession*, key: string) -> int32 {
   return SES_OK;
 }
 
-/// Counts a session's data entries.
-/// in: s, a session
 /// returns: the number of keys (0 when s is not live)
-/// owns: nothing
-/// thread: any thread (pure)
-/// example: var n: int32 = ses_data_count(&s);
 export fn ses_data_count(s: SesSession*) -> int32 {
   if (s == 0 || !s->live) { return 0; }
   return ses_kv_count(&s->rec.data[0], s->rec.data_len);
 }
 
-/// Queues a one-shot flash message: it is stored with the session (by the
-/// next ses_save / ses_touch) and handed out by the next ses_lookup only.
-/// in: s, a live session; kind, 1..SES_FLASH_KIND_MAX bytes ("notice",
-///   "error", ...); text, 0..SES_FLASH_TEXT_MAX bytes
 /// returns: SES_OK; SES_E_LIMIT (kind or text too long, more than
-///   SES_FLASH_MAX queued, or SES_FLASH_CAP bytes exceeded; s unchanged);
-///   SES_E_INVALID (s not live); SES_E_ARG (null s, empty kind)
 /// owns: copies kind and text into s
-/// thread: any thread (pure Mettle; no crypto call)
-/// example: ses_flash_add(&s, "notice", "Profile saved."); ses_save(&m, &s);
 export fn ses_flash_add(s: SesSession*, kind: string, text: string) -> int32 {
   if (s == 0 || kind.length == 0) { return SES_E_ARG; }
   if (!s->live) { return SES_E_INVALID; }
@@ -206,23 +167,14 @@ export fn ses_flash_add(s: SesSession*, kind: string, text: string) -> int32 {
   return SES_OK;
 }
 
-/// Counts the flash messages this request received (taken by ses_lookup).
-/// in: s, a session
 /// returns: the number of messages (0 when none or s is not live)
-/// owns: nothing
-/// thread: any thread (pure)
-/// example: for i in 0..ses_flash_count(&s) { ... }
 export fn ses_flash_count(s: SesSession*) -> int32 {
   if (s == 0 || !s->live) { return 0; }
   return ses_kv_count(&s->flash_in[0], s->flash_in_len);
 }
 
-/// Reads the i-th flash message this request received.
-/// in: s, a session; i, 0..ses_flash_count-1; kind and text receive views
 /// returns: SES_OK; SES_E_NOT_FOUND (i out of range); SES_E_ARG
 /// owns: the views borrow s; copy them to keep them
-/// thread: any thread (pure)
-/// example: var k: string; var t: string; ses_flash_at(&s, 0, &k, &t);
 export fn ses_flash_at(s: SesSession*, i: int32, kind: string*, text: string*) -> int32 {
   if (s == 0 || kind == 0 || text == 0) { return SES_E_ARG; }
   *kind = "";

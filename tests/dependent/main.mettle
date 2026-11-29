@@ -1,6 +1,4 @@
 // Proves `import "session/session"` builds, links libsodium transitively
-// and runs: one session through a one-slot store of its own, a signed
-// value and a cookie string.
 
 import "std/io";
 import "std/conv";
@@ -71,7 +69,7 @@ fn main() -> int32 {
   ses_cookie_defaults(&o);
   var cb: uint8[256];
   ses_cookie_format(&cb[0], 256, &n, "sid", ses_token_str(&tok), &o);
-  if (n != 4 + 43 + 40) {  // "sid=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax"
+  if (n != 4 + 43 + 40) {
     println("FAILED dependent: cookie length {n}");
     return 1;
   }

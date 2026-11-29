@@ -1,6 +1,4 @@
 // Session lifecycle: config checks, create, lookup, idle and absolute
-// expiry (injected clock), touch rate limiting, rotation, revocation,
-// revoke-all-for-subject, prune, and "the store never sees a token".
 
 import "std/io";
 import "std/mem";
@@ -154,7 +152,6 @@ fn test_rotate(m: SesManager*, t: TsStore*) {
   tc_rc("rotate: data kept", ses_data_get(&l, "k", &v), SES_OK);
   tc_str("rotate: data value", v, "v");
   tc_ok("rotate: csrf changed", !ses_csrf_verify(&l, ses_token_str(&c1)));
-  // A failing delete of the old record rolls back: the old token still works.
   var bt: SesToken;
   t->fail_del = true;
   tc_rc("rotate: store failure reported", ses_rotate(m, &l, T0 + 102, &bt), SES_E_STORE);
@@ -247,7 +244,6 @@ fn test_never_stored(t: TsStore*) {
   tc_rc("never stored: the store saw every token's SHA-256", hash_seen, g_nseen);
 }
 
-// A string of n copies of byte c; the caller frees .chars.
 fn rep(c: int32, n: int64) -> string {
   var p: uint8* = (uint8*)malloc(n + 1);
   for i in 0..n {
@@ -330,7 +326,6 @@ fn test_set_subject(m: SesManager*) {
   tc_rc("set_subject: revoke_subject reaches both", ses_revoke_subject(m, "dave"), 2);
   tc_rc("set_subject: session gone", ses_lookup(m, ses_token_str(&tok), T0 + 2, &l), SES_E_NOT_FOUND);
   tc_rc("set_subject: anon gone from old subject", ses_revoke_subject(m, "anon"), 0);
-  // Login flow: set subject, rotate.
   var ta: SesToken;
   var nt: SesToken;
   ses_create(m, "anon2", T0, &ta, &s);

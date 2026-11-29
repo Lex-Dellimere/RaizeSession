@@ -1,5 +1,4 @@
 // Signed values: valid, tampered value, tampered signature, wrong purpose,
-// wrong key, rotated key (current + previous), malformed, buffer limits.
 
 import "std/io";
 import "std/conv";
@@ -29,14 +28,10 @@ fn main() -> int32 {
   tc_rc("verify: valid", ses_verify(&m, "remember", sv, &v, &prev), SES_OK);
   tc_str("verify: value", v, "user:42");
   tc_ok("verify: current key", !prev);
-  // Fixed key + fixed input = fixed output (HMAC-SHA256 is deterministic).
   var buf2: uint8[256];
   var sv2: string = signed(&m, "remember", "user:42", &buf2[0], 256);
   tc_str("sign: deterministic", sv2, sv);
-  // Known answer, computed independently with Python's hmac/hashlib:
-  // HMAC-SHA256(key 01..20, le64(8) || "remember" || "user:42").
   tc_str("sign: known answer", sv, "user:42.hwJbtw52za_UYvxbZUNKIU_xxWCJvMGpRH0M4-O3NwQ");
-  // Tampering.
   var t1: uint8[256];
   for i in 0..sv.length { t1[i] = sv.chars[i]; }
   t1[6] = (uint8)'3';
@@ -57,7 +52,6 @@ fn main() -> int32 {
   var x1: string = signed(&m, "ab", "c", &b3[0], 256);
   var x2: string = signed(&m, "a", "bc", &b4[0], 256);
   tc_ok("sign: purpose/value boundary is unambiguous", str_slice(x1, 2, 43) != str_slice(x2, 3, 43));
-  // Empty value and a value containing dots.
   var b5: uint8[256];
   var e: string = signed(&m, "p", "", &b5[0], 256);
   tc_rc("verify: empty value", ses_verify(&m, "p", e, &v, &prev), SES_OK);
@@ -66,13 +60,11 @@ fn main() -> int32 {
   var d: string = signed(&m, "p", "a.b.c", &b6[0], 256);
   tc_rc("verify: dotted value", ses_verify(&m, "p", d, &v, &prev), SES_OK);
   tc_str("verify: dotted value read", v, "a.b.c");
-  // Buffer limits.
   var lim: uint8[64];
   var n: int64 = 99;
   tc_rc("sign: too small", ses_sign(&m, "p", "abc", &lim[0], 46, &n), SES_E_SPACE);
   tc_i64("sign: nothing written", n, 0);
   tc_rc("sign: exact fit", ses_sign(&m, "p", "abc", &lim[0], 47, &n), SES_OK);
-  // Wrong key: a manager with another key refuses.
   var c2: SesConfig;
   ses_config_defaults(&c2);
   tf_key(&c2.key, 9);
@@ -80,7 +72,6 @@ fn main() -> int32 {
   var st2: SesStore;
   tf_manager(&m2, &c2, &st2);
   tc_rc("verify: wrong key", ses_verify(&m2, "remember", sv, &v, &prev), SES_E_INVALID);
-  // Rotation: new key 9 current, old key 1 previous; old values still verify.
   var c3: SesConfig;
   ses_config_defaults(&c3);
   tf_key(&c3.key, 9);

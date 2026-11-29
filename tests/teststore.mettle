@@ -1,9 +1,4 @@
 // TEST-ONLY SesStore: a fixed array of records plus a log of every byte
-// the library ever handed to the store (each put record, each hash given
-// to get/del, each subject given to del_subject). It exists so the suites
-// can run and can assert that a token never reaches the store in clear.
-// It is NOT part of the library and is not exported by it: the session
-// package has no storage of its own (see README, "Storage").
 
 import "std/mem";
 import "std/conv";
@@ -112,7 +107,6 @@ export fn ts_new() -> TsStore* {
   return t;
 }
 
-// Fills a SesStore vtable that points at t.
 export fn ts_bind(t: TsStore*, s: SesStore*) {
   s->ctx = (rawptr)t;
   s->put = &ts_put;
@@ -141,8 +135,6 @@ fn ts_mem_has(hay: uint8*, hn: int64, p: uint8*, n: int64) -> bool {
   return false;
 }
 
-// True if the n bytes at p occur anywhere the store ever saw: a put
-// record (whole struct), a live record, a logged hash or subject.
 export fn ts_saw(t: TsStore*, p: uint8*, n: int64) -> bool {
   var rs: int64 = sizeof(SesRecord);
   for i in 0..t->nlog {

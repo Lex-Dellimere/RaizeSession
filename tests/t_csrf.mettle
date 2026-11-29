@@ -36,7 +36,6 @@ fn main() -> int32 {
   tc_ok("csrf: session token is not the csrf token", !ses_csrf_verify(&a, ses_token_str(&ta)));
   var bad: string = "+++++++++++++++++++++++++++++++++++++++++++";
   tc_ok("csrf: non-base64url refused", !ses_csrf_verify(&a, bad));
-  // Survives a store round trip; changes on rotation.
   var l: SesSession;
   ses_lookup(&m, ses_token_str(&ta), T0 + 1, &l);
   tc_ok("csrf: verifies after lookup", ses_csrf_verify(&l, ses_token_str(&ca)));
