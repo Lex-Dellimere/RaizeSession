@@ -1,4 +1,4 @@
-// Proves `import "session/session"` builds, links libsodium transitively
+// proves `import "session/session"` builds, links libsodium transitively
 
 import "std/io";
 import "std/conv";
@@ -47,11 +47,17 @@ fn main() -> int32 {
   ses_config_defaults(&c);
   for i in 0..32 { c.key.b[i] = (uint8)(i + 1); }
   var m: SesManager;
-  if (ses_init(&m, &c, &st) != SES_OK) { println("FAILED dependent: init"); return 1; }
+  if (ses_init(&m, &c, &st) != SES_OK) {
+    println("FAILED dependent: init");
+    return 1;
+  }
   var now: int64 = 1700000000;
   var tok: SesToken;
   var s: SesSession;
-  if (ses_create(&m, "u1", now, &tok, &s) != SES_OK) { println("FAILED dependent: create"); return 1; }
+  if (ses_create(&m, "u1", now, &tok, &s) != SES_OK) {
+    println("FAILED dependent: create");
+    return 1;
+  }
   var l: SesSession;
   if (ses_lookup(&m, ses_token_str(&tok), now + 1, &l) != SES_OK || ses_subject(&l) != "u1") {
     println("FAILED dependent: lookup");

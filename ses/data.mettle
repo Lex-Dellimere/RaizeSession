@@ -1,11 +1,11 @@
-// Per-session data (a small bounded string map) and flash messages. Both
+// per-session data (a small bounded string map) and flash messages.
 
 import "std/mem";
 import "std/conv";
 import "status";
 import "types";
 
-// Size of the entry at off, or -1 if it does not fit in len.
+// size of the entry at off, or -1 if it does not fit in len.
 fn ses_kv_entry(buf: uint8*, len: int64, off: int64) -> int64 {
   if (off + 3 > len) { return -1; }
   var kl: int64 = (int64)buf[off];
@@ -22,7 +22,7 @@ fn ses_kv_key_is(buf: uint8*, off: int64, key: string) -> bool {
   return mem_equal((cstring)&buf[off + 3], (cstring)key.chars, kl) == 1;
 }
 
-// Offset of the entry with this key, or -1.
+// offset of the entry with this key, or -1.
 fn ses_kv_find(buf: uint8*, len: int64, key: string) -> int64 {
   var off: int64 = 0;
   while (off < len) {
@@ -34,7 +34,7 @@ fn ses_kv_find(buf: uint8*, len: int64, key: string) -> int64 {
   return -1;
 }
 
-// Offset of the i-th entry, or -1.
+// offset of the i-th entry, or -1.
 fn ses_kv_nth(buf: uint8*, len: int64, i: int32) -> int64 {
   var off: int64 = 0;
   var k: int32 = 0;
@@ -91,8 +91,8 @@ fn ses_kv_key(buf: uint8*, off: int64) -> string {
   return str_from_bytes((cstring)&buf[off + 3], (int64)buf[off]);
 }
 
-/// returns: SES_OK; SES_E_NOT_FOUND (no such key); SES_E_INVALID (s not
-/// live); SES_E_ARG (null pointer, bad key length)
+/// returns: SES_OK, SES_E_NOT_FOUND (no such key), SES_E_INVALID (s not
+/// live), SES_E_ARG (null pointer, bad key length)
 export fn ses_data_get(s: SesSession*, key: string, out: string*) -> int32 {
   if (s == 0 || out == 0) { return SES_E_ARG; }
   *out = "";
@@ -104,12 +104,14 @@ export fn ses_data_get(s: SesSession*, key: string, out: string*) -> int32 {
   return SES_OK;
 }
 
-/// returns: SES_OK; SES_E_LIMIT (key or value too long, more than
+/// returns: SES_OK, SES_E_LIMIT (key or value too long, more than
 /// owns: copies key and value into s
 export fn ses_data_set(s: SesSession*, key: string, value: string) -> int32 {
   if (s == 0 || key.length == 0) { return SES_E_ARG; }
   if (!s->live) { return SES_E_INVALID; }
-  if (key.length > (uint64)SES_DATA_KEY_MAX || value.length > (uint64)SES_DATA_VALUE_MAX) { return SES_E_LIMIT; }
+  if (key.length > (uint64)SES_DATA_KEY_MAX || value.length > (uint64)SES_DATA_VALUE_MAX) {
+    return SES_E_LIMIT;
+  }
   var buf: uint8* = &s->rec.data[0];
   var len: int64 = s->rec.data_len;
   if (len < 0 || len > (int64)SES_DATA_CAP) { len = 0; }
@@ -130,7 +132,7 @@ export fn ses_data_set(s: SesSession*, key: string, value: string) -> int32 {
   return SES_OK;
 }
 
-/// returns: SES_OK; SES_E_NOT_FOUND; SES_E_INVALID (s not live); SES_E_ARG
+/// returns: SES_OK, SES_E_NOT_FOUND, SES_E_INVALID (s not live), SES_E_ARG
 export fn ses_data_del(s: SesSession*, key: string) -> int32 {
   if (s == 0) { return SES_E_ARG; }
   if (!s->live) { return SES_E_INVALID; }
@@ -150,17 +152,21 @@ export fn ses_data_count(s: SesSession*) -> int32 {
   return ses_kv_count(&s->rec.data[0], s->rec.data_len);
 }
 
-/// returns: SES_OK; SES_E_LIMIT (kind or text too long, more than
+/// returns: SES_OK, SES_E_LIMIT (kind or text too long, more than
 /// owns: copies kind and text into s
 export fn ses_flash_add(s: SesSession*, kind: string, text: string) -> int32 {
   if (s == 0 || kind.length == 0) { return SES_E_ARG; }
   if (!s->live) { return SES_E_INVALID; }
-  if (kind.length > (uint64)SES_FLASH_KIND_MAX || text.length > (uint64)SES_FLASH_TEXT_MAX) { return SES_E_LIMIT; }
+  if (kind.length > (uint64)SES_FLASH_KIND_MAX || text.length > (uint64)SES_FLASH_TEXT_MAX) {
+    return SES_E_LIMIT;
+  }
   var buf: uint8* = &s->rec.flash[0];
   var len: int64 = s->rec.flash_len;
   if (len < 0 || len > (int64)SES_FLASH_CAP) { len = 0; }
   if (ses_kv_count(buf, len) + 1 > SES_FLASH_MAX) { return SES_E_LIMIT; }
-  if (len + 3 + (int64)kind.length + (int64)text.length > (int64)SES_FLASH_CAP) { return SES_E_LIMIT; }
+  if (len + 3 + (int64)kind.length + (int64)text.length > (int64)SES_FLASH_CAP) {
+    return SES_E_LIMIT;
+  }
   ses_kv_append(buf, &len, kind, text);
   s->rec.flash_len = len;
   s->dirty = true;
@@ -173,8 +179,8 @@ export fn ses_flash_count(s: SesSession*) -> int32 {
   return ses_kv_count(&s->flash_in[0], s->flash_in_len);
 }
 
-/// returns: SES_OK; SES_E_NOT_FOUND (i out of range); SES_E_ARG
-/// owns: the views borrow s; copy them to keep them
+/// returns: SES_OK, SES_E_NOT_FOUND (i out of range), SES_E_ARG
+/// owns: the views borrow s, copy them to keep them
 export fn ses_flash_at(s: SesSession*, i: int32, kind: string*, text: string*) -> int32 {
   if (s == 0 || kind == 0 || text == 0) { return SES_E_ARG; }
   *kind = "";

@@ -98,7 +98,7 @@ fn ts_prune(ctx: rawptr, before: int64) -> int32 {
   return n;
 }
 
-// A fresh test store; never freed (test programs exit).
+// A fresh test store, never freed (test programs exit).
 export fn ts_new() -> TsStore* {
   var t: TsStore* = new TsStore;
   t->recs = (SesRecord*)calloc((int64)TS_CAP, sizeof(SesRecord));

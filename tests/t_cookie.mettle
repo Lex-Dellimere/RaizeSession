@@ -1,4 +1,4 @@
-// Cookie strings: exact Set-Cookie formats, clear values, option checks,
+// cookie strings: exact Set-Cookie formats, clear values, option checks,
 
 import "std/io";
 import "std/conv";
@@ -71,8 +71,16 @@ fn test_format() {
   tc_rc("format: too small", ses_cookie_format(&g_buf[0], 10, &n, "sid", "abc", &o), SES_E_SPACE);
   tc_i64("format: nothing reported", n, 0);
   var want: string = "sid=abc; Path=/; HttpOnly; Secure; SameSite=Lax";
-  tc_rc("format: exact fit", ses_cookie_format(&g_buf[0], (int64)want.length, &n, "sid", "abc", &o), SES_OK);
-  tc_rc("format: one short", ses_cookie_format(&g_buf[0], (int64)want.length - 1, &n, "sid", "abc", &o), SES_E_SPACE);
+  tc_rc(
+    "format: exact fit",
+    ses_cookie_format(&g_buf[0], (int64)want.length, &n, "sid", "abc", &o),
+    SES_OK
+  );
+  tc_rc(
+    "format: one short",
+    ses_cookie_format(&g_buf[0], (int64)want.length - 1, &n, "sid", "abc", &o),
+    SES_E_SPACE
+  );
   ses_cookie_defaults(&o);
   o.max_age = 500;
   tc_str("clear: defaults", clr("sid", &o), "sid=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");

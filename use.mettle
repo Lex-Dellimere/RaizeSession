@@ -21,7 +21,7 @@ export struct RzSessionConfig {
   store: SesStore*;
 }
 
-/// The safe defaults: cookie "rz_session", 30 minutes idle, 8 hours absolute,
+/// the safe defaults: cookie "rz_session", 30 minutes idle, 8 hours absolute,
 /// returns: the settings, to adjust and pass to rz_use_session
 export fn rz_session_defaults() -> RzSessionConfig {
   var c: RzSessionConfig;
@@ -46,7 +46,7 @@ fn rz__ses_prune_tick(n: int64) {
   if (g != 0) { ses_prune(&g->m, rz__ses_now()); }
 }
 
-/// owns:    copies the cookie name; borrows cfg.store for the process
+/// owns:    copies the cookie name, borrows cfg.store for the process
 export fn rz_use_session(app: RzApp*, cfg: RzSessionConfig) -> int32 {
   if (app == 0) { return RZ_E_USAGE; }
   if (rz__ses_global() != 0) {
@@ -73,7 +73,10 @@ export fn rz_use_session(app: RzApp*, cfg: RzSessionConfig) -> int32 {
     return RZ_E_IO;
   }
   var g: Rz_SesGlobal* = (Rz_SesGlobal*)calloc(1, sizeof(Rz_SesGlobal));
-  if (g == 0) { rz__app_error(app, "rz_use_session: out of memory — add memory"); return RZ_E_NOMEM; }
+  if (g == 0) {
+    rz__app_error(app, "rz_use_session: out of memory — add memory");
+    return RZ_E_NOMEM;
+  }
   var rc: int32 = ses_init(&g->m, &sc, cfg.store);
   cr_wipe(&sc.key.b[0], 32);
   if (rc != SES_OK) {
@@ -121,7 +124,10 @@ fn rz__ses_under(path: string, prefix: string) -> bool {
 fn rz__ses_csrf_needed(ctx: RzContext*) -> bool {
   var req: RzRequest* = ctx->req;
   if (req == 0) { return false; }
-  var writes: bool = rz_req_verb_is(req, "POST") || rz_req_verb_is(req, "PUT") || rz_req_verb_is(req, "PATCH") || rz_req_verb_is(req, "DELETE");
+  var writes: bool = rz_req_verb_is(req, "POST") ||
+    rz_req_verb_is(req, "PUT") ||
+    rz_req_verb_is(req, "PATCH") ||
+    rz_req_verb_is(req, "DELETE");
   if (!writes) { return false; }
   var g: Rz_SesGlobal* = rz__ses_global();
   for i in 0..g->nexempt {
@@ -139,7 +145,7 @@ fn rz__ses_csrf_ok(ctx: RzContext*, r: Rz_SesReq*) -> bool {
 fn rz__ses_finish(ctx: RzContext*, r: Rz_SesReq*) {
   var g: Rz_SesGlobal* = rz__ses_global();
   if (ses_is_live(&r->s)) {
-    // An upgrade's 101 cannot carry a new cookie, so it never rotates.
+    // an upgrade's 101 cannot carry a new cookie, so it never rotates.
     if (!r->set_cookie && ctx->upgrade == 0 && ses_needs_rotation(&g->m, &r->s, r->now)) {
       if (ses_rotate(&g->m, &r->s, r->now, &r->tok) == SES_OK) { r->set_cookie = true; }
     }

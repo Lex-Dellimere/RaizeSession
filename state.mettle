@@ -64,7 +64,9 @@ export fn rz__ses_ensure(ctx: RzContext*) -> Rz_SesReq* {
 
 export fn rz__ses_status(rc: int32) -> int32 {
   if (rc == SES_OK) { return RZ_OK; }
-  if (rc == SES_E_NOT_FOUND || rc == SES_E_EXPIRED || rc == SES_E_REVOKED) { return RZ_E_NOT_FOUND; }
+  if (rc == SES_E_NOT_FOUND || rc == SES_E_EXPIRED || rc == SES_E_REVOKED) {
+    return RZ_E_NOT_FOUND;
+  }
   if (rc == SES_E_LIMIT) { return RZ_E_INVALID; }
   if (rc == SES_E_ARG || rc == SES_E_INVALID || rc == SES_E_SPACE) { return RZ_E_INVALID; }
   return RZ_E_IO;

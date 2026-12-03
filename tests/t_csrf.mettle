@@ -29,7 +29,11 @@ fn main() -> int32 {
   tc_ok("csrf: other session's token refused", !ses_csrf_verify(&a, ses_token_str(&cb)));
   tc_ok("csrf: b's own verifies", ses_csrf_verify(&b, ses_token_str(&cb)));
   var wrong: SesToken = ca;
-  if (wrong.b[10] == (uint8)'Q') { wrong.b[10] = (uint8)'R'; } else { wrong.b[10] = (uint8)'Q'; }
+  if (wrong.b[10] == (uint8)'Q') {
+    wrong.b[10] = (uint8)'R';
+  } else {
+    wrong.b[10] = (uint8)'Q';
+  }
   tc_ok("csrf: one char changed refused", !ses_csrf_verify(&a, ses_token_str(&wrong)));
   tc_ok("csrf: empty refused", !ses_csrf_verify(&a, ""));
   tc_ok("csrf: junk refused", !ses_csrf_verify(&a, "not-a-token"));

@@ -1,6 +1,5 @@
-// Signed values: "value.SIG" where SIG is base64url (43 characters) of HMAC-SHA256(key, le64(len(purpose)) || purpose || value).
-// The purpose separates uses, so a value signed for one cannot be replayed as another. The value is not encrypted.
-// ses_verify accepts the current key, then prev_key while cfg.has_prev_key, and reports which one matched so the caller can re-sign.
+// signed values "value.SIG", SIG is b64url HMAC-SHA256(key, le64(len(purpose)) || purpose || value)
+// the purpose stops replay across uses, the value is not encrypted, verify tries prev_key too.
 
 import "std/conv";
 import "cryptex/cryptex";
@@ -30,8 +29,15 @@ fn ses_sig_tag(out: CrHmacSha256*, key: CrKey32*, purpose: string, value: string
   return SES_OK;
 }
 
-/// owns: out is the caller's; the tag temporaries are wiped
-export fn ses_sign(m: SesManager*, purpose: string, value: string, out: uint8*, cap: int64, out_len: int64*) -> int32 {
+/// owns: out is the caller's, the tag temporaries are wiped
+export fn ses_sign(
+  m: SesManager*,
+  purpose: string,
+  value: string,
+  out: uint8*,
+  cap: int64,
+  out_len: int64*
+) -> int32 {
   if (m == 0 || out == 0 || out_len == 0 || !m->ready) { return SES_E_ARG; }
   *out_len = 0;
   if (purpose.length == 0 || purpose.length > 255) { return SES_E_ARG; }
@@ -56,9 +62,15 @@ export fn ses_sign(m: SesManager*, purpose: string, value: string, out: uint8*, 
   return SES_OK;
 }
 
-/// Verifies a signed value in constant time and returns the value part.
-/// owns: *out_value is a view into signed_value; copy it to keep it
-export fn ses_verify(m: SesManager*, purpose: string, signed_value: string, out_value: string*, used_prev: bool*) -> int32 {
+/// verifies a signed value in constant time and returns the value part.
+/// owns: *out_value is a view into signed_value, copy it to keep it
+export fn ses_verify(
+  m: SesManager*,
+  purpose: string,
+  signed_value: string,
+  out_value: string*,
+  used_prev: bool*
+) -> int32 {
   if (m == 0 || out_value == 0 || !m->ready) { return SES_E_ARG; }
   *out_value = "";
   if (used_prev != 0) { *used_prev = false; }

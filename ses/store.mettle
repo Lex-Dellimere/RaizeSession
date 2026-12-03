@@ -1,5 +1,5 @@
-// SesStore: the pluggable storage interface. This library has no storage of its own; the application supplies a SesStore
-// (a MeoSQL or flux_orm table, a key value service, or a test double). A store must be thread safe if threads share it.
+// SesStore: the storage interface the application supplies (SQL table, key value service, fake).
+// a store must be thread safe if threads share it.
 
 import "std/mem";
 import "std/conv";
@@ -58,27 +58,27 @@ export fn ses_store_prune(s: SesStore*, before: int64) -> int32 {
 }
 
 /// returns: the subject bytes ("" for none or a corrupt length)
-/// owns: the view borrows r; never free it
+/// owns: the view borrows r, never free it
 export fn ses_record_subject(r: SesRecord*) -> string {
   if (r == 0 || r->subject_len <= 0 || r->subject_len > (int64)SES_SUBJECT_CAP) { return ""; }
   return str_from_bytes((cstring)&r->subject[0], r->subject_len);
 }
 
 /// returns: the encoded bytes ("" when empty or corrupt)
-/// owns: the view borrows r; never free it
+/// owns: the view borrows r, never free it
 export fn ses_record_data(r: SesRecord*) -> string {
   if (r == 0 || r->data_len <= 0 || r->data_len > (int64)SES_DATA_CAP) { return ""; }
   return str_from_bytes((cstring)&r->data[0], r->data_len);
 }
 
 /// returns: the encoded bytes ("" when empty or corrupt)
-/// owns: the view borrows r; never free it
+/// owns: the view borrows r, never free it
 export fn ses_record_flash(r: SesRecord*) -> string {
   if (r == 0 || r->flash_len <= 0 || r->flash_len > (int64)SES_FLASH_CAP) { return ""; }
   return str_from_bytes((cstring)&r->flash[0], r->flash_len);
 }
 
-/// returns: SES_OK; SES_E_ARG (null r); SES_E_LIMIT (too long, r unchanged)
+/// returns: SES_OK, SES_E_ARG (null r), SES_E_LIMIT (too long, r unchanged)
 /// owns: copies v
 export fn ses_record_set_subject(r: SesRecord*, v: string) -> int32 {
   if (r == 0) { return SES_E_ARG; }
@@ -88,7 +88,7 @@ export fn ses_record_set_subject(r: SesRecord*, v: string) -> int32 {
   return SES_OK;
 }
 
-/// returns: SES_OK; SES_E_ARG (null r); SES_E_LIMIT (too long, r unchanged)
+/// returns: SES_OK, SES_E_ARG (null r), SES_E_LIMIT (too long, r unchanged)
 /// owns: copies v
 export fn ses_record_set_data(r: SesRecord*, v: string) -> int32 {
   if (r == 0) { return SES_E_ARG; }
@@ -98,7 +98,7 @@ export fn ses_record_set_data(r: SesRecord*, v: string) -> int32 {
   return SES_OK;
 }
 
-/// returns: SES_OK; SES_E_ARG (null r); SES_E_LIMIT (too long, r unchanged)
+/// returns: SES_OK, SES_E_ARG (null r), SES_E_LIMIT (too long, r unchanged)
 /// owns: copies v
 export fn ses_record_set_flash(r: SesRecord*, v: string) -> int32 {
   if (r == 0) { return SES_E_ARG; }

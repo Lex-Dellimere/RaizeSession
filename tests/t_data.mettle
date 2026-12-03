@@ -1,4 +1,4 @@
-// Session data map (get/set/delete, limits, persistence through the store)
+// session data map (get/set/delete, limits, persistence through the store)
 
 import "std/io";
 import "std/mem";

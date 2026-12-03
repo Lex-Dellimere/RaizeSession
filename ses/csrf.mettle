@@ -4,18 +4,20 @@ import "cryptex/cryptex";
 import "status";
 import "types";
 
-/// returns: SES_OK; SES_E_INVALID (s not live); SES_E_ARG; SES_E_CRYPTO
+/// returns: SES_OK, SES_E_INVALID (s not live), SES_E_ARG, SES_E_CRYPTO
 export fn ses_csrf_token(s: SesSession*, out: SesToken*) -> int32 {
   if (s == 0 || out == 0) { return SES_E_ARG; }
   out->len = 0;
   if (!s->live) { return SES_E_INVALID; }
   var n: int64 = 0;
-  if (cr_base64url_encode(&out->b[0], (int64)SES_TOKEN_CAP, &n, &s->rec.csrf[0], 32) != CR_OK) { return SES_E_CRYPTO; }
+  if (cr_base64url_encode(&out->b[0], (int64)SES_TOKEN_CAP, &n, &s->rec.csrf[0], 32) != CR_OK) {
+    return SES_E_CRYPTO;
+  }
   out->len = n;
   return SES_OK;
 }
 
-/// owns: presented is borrowed; the decoded bytes are wiped
+/// owns: presented is borrowed, the decoded bytes are wiped
 export fn ses_csrf_verify(s: SesSession*, presented: string) -> bool {
   if (s == 0 || !s->live) { return false; }
   if (presented.length != 43) { return false; }

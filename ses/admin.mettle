@@ -1,4 +1,4 @@
-// Rotation, revocation and pruning.
+// rotation, revocation and pruning.
 
 import "std/mem";
 import "cryptex/cryptex";
@@ -53,7 +53,7 @@ export fn ses_rotate(m: SesManager*, s: SesSession*, now: int64, tok: SesToken*)
   return SES_OK;
 }
 
-/// returns: SES_OK; SES_E_INVALID (s not live); SES_E_ARG; or the store's
+/// returns: SES_OK, SES_E_INVALID (s not live), SES_E_ARG, or the store's
 /// error (s stays live)
 export fn ses_revoke(m: SesManager*, s: SesSession*) -> int32 {
   if (m == 0 || s == 0 || !m->ready) { return SES_E_ARG; }
@@ -84,14 +84,14 @@ export fn ses_revoke_token(m: SesManager*, tok: string) -> int32 {
   return ses_store_put(m->store, &r);
 }
 
-/// returns: the number of sessions ended (>= 0); SES_E_ARG; or the store's
+/// returns: the number of sessions ended (>= 0), SES_E_ARG, or the store's
 /// error
 export fn ses_revoke_subject(m: SesManager*, subject: string) -> int32 {
   if (m == 0 || !m->ready) { return SES_E_ARG; }
   return ses_store_del_subject(m->store, subject);
 }
 
-/// returns: the number deleted (>= 0); SES_E_ARG; or the store's error
+/// returns: the number deleted (>= 0), SES_E_ARG, or the store's error
 export fn ses_prune(m: SesManager*, now: int64) -> int32 {
   if (m == 0 || !m->ready) { return SES_E_ARG; }
   return ses_store_prune(m->store, now);

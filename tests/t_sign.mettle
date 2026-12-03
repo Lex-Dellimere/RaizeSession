@@ -1,4 +1,4 @@
-// Signed values: valid, tampered value, tampered signature, wrong purpose,
+// signed values: valid, tampered value, tampered signature, wrong purpose,
 
 import "std/io";
 import "std/conv";
@@ -40,13 +40,17 @@ fn main() -> int32 {
   tc_str("verify: no value on failure", v, "");
   t1[6] = (uint8)'2';
   var last: int64 = (int64)sv.length - 2;
-  if (t1[last] == (uint8)'A') { t1[last] = (uint8)'B'; } else { t1[last] = (uint8)'A'; }
+  if (t1[last] == (uint8)'A') {
+    t1[last] = (uint8)'B';
+  } else {
+    t1[last] = (uint8)'A';
+  }
   tc_rc("verify: tampered signature", ses_verify(&m, "remember", tv, &v, &prev), SES_E_INVALID);
   tc_rc("verify: wrong purpose", ses_verify(&m, "unsubscribe", sv, &v, &prev), SES_E_INVALID);
   tc_rc("verify: unsigned", ses_verify(&m, "remember", "user:42", &v, &prev), SES_E_INVALID);
   tc_rc("verify: empty", ses_verify(&m, "remember", "", &v, &prev), SES_E_INVALID);
   tc_rc("verify: empty purpose", ses_verify(&m, "", sv, &v, &prev), SES_E_ARG);
-  // Purpose boundary: ("ab", "c") and ("a", "bc") must differ.
+  // purpose boundary: ("ab", "c") and ("a", "bc") must differ.
   var b3: uint8[256];
   var b4: uint8[256];
   var x1: string = signed(&m, "ab", "c", &b3[0], 256);
@@ -87,7 +91,11 @@ fn main() -> int32 {
   var fresh: string = signed(&m3, "remember", "user:42", &b7[0], 256);
   tc_rc("rotated: new value verifies", ses_verify(&m3, "remember", fresh, &v, &prev), SES_OK);
   tc_ok("rotated: new value uses the current key", !prev);
-  tc_rc("rotated: old manager refuses new value", ses_verify(&m, "remember", fresh, &v, &prev), SES_E_INVALID);
+  tc_rc(
+    "rotated: old manager refuses new value",
+    ses_verify(&m, "remember", fresh, &v, &prev),
+    SES_E_INVALID
+  );
   tc_rc("rotated: used_prev may be null", ses_verify(&m3, "remember", sv, &v, (bool*)0), SES_OK);
   return tc_finish("sign");
 }

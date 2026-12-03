@@ -1,4 +1,4 @@
-// Configuration and the manager handle. Times are unix seconds and every
+// configuration and the manager handle. times are unix seconds and every
 
 import "cryptex/cryptex";
 import "status";
@@ -26,8 +26,8 @@ export struct SesManager {
   ready: bool;
 }
 
-/// Fills a config with the safe defaults listed at the top of config.mettle.
-/// returns: SES_OK; SES_E_ARG for a null c
+/// fills a config with the safe defaults listed at the top of config.mettle.
+/// returns: SES_OK, SES_E_ARG for a null c
 export fn ses_config_defaults(c: SesConfig*) -> int32 {
   if (c == 0) { return SES_E_ARG; }
   c->idle_timeout = 1800;
@@ -51,7 +51,7 @@ fn ses_cfg_key_zero(k: CrKey32*) -> bool {
   return acc == 0;
 }
 
-/// Checks a config for unsafe or inconsistent values.
+/// checks a config for unsafe or inconsistent values.
 export fn ses_config_check(c: SesConfig*) -> int32 {
   if (c == 0) { return SES_E_ARG; }
   if (c->idle_timeout <= 0) { return SES_E_CONFIG; }
@@ -71,8 +71,8 @@ export fn ses_config_check(c: SesConfig*) -> int32 {
   return SES_OK;
 }
 
-/// returns: SES_OK; SES_E_ARG (null pointer, incomplete store);
-/// owns: m copies *c (including the keys); m borrows st, which must outlive m
+/// returns: SES_OK, SES_E_ARG (null pointer, incomplete store)
+/// owns: m copies *c (including the keys), m borrows st, which must outlive m
 export fn ses_init(m: SesManager*, c: SesConfig*, st: SesStore*) -> int32 {
   if (m == 0 || c == 0) { return SES_E_ARG; }
   m->ready = false;

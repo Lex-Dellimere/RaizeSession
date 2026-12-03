@@ -1,4 +1,4 @@
-// Value types and size limits. Every struct here is fixed size and holds no pointers, so it can be copied by value,
+// value types and size limits, every struct is fixed size with no pointers, so a store can copy it.
 // kept on the stack, and persisted byte for byte by a store.
 
 import "std/conv";
@@ -61,7 +61,7 @@ export struct SesSession {
 }
 
 /// returns: the base64url text ("" for an empty token)
-/// owns: the view borrows t; never free it; copy it before wiping t
+/// owns: the view borrows t, never free it, copy it before wiping t
 export fn ses_token_str(t: SesToken*) -> string {
   if (t == 0) { return ""; }
   return str_from_bytes((cstring)&t->b[0], t->len);

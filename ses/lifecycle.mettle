@@ -1,4 +1,4 @@
-// Session lifecycle for one request: create (login), lookup (each request),
+// session lifecycle for one request: create (login), lookup (each request),
 
 import "std/mem";
 import "std/conv";
@@ -14,14 +14,20 @@ fn ses_lc_min(a: int64, b: int64) -> int64 {
   return b;
 }
 
-/// returns: unix seconds; 0 for a null argument
+/// returns: unix seconds, 0 for a null argument
 export fn ses_record_deadline(m: SesManager*, r: SesRecord*) -> int64 {
   if (m == 0 || r == 0) { return 0; }
   return ses_lc_min(r->last_seen + m->cfg.idle_timeout, r->abs_expires);
 }
 
-/// Creates a session for a subject (on login) and returns its token once.
-export fn ses_create(m: SesManager*, subject: string, now: int64, tok: SesToken*, out: SesSession*) -> int32 {
+/// creates a session for a subject (on login) and returns its token once.
+export fn ses_create(
+  m: SesManager*,
+  subject: string,
+  now: int64,
+  tok: SesToken*,
+  out: SesSession*
+) -> int32 {
   if (m == 0 || tok == 0 || out == 0 || !m->ready) { return SES_E_ARG; }
   memset((rawptr)out, 0, sizeof(SesSession));
   if (subject.length == 0 || subject.length > (uint64)SES_SUBJECT_CAP) { return SES_E_ARG; }
@@ -61,7 +67,13 @@ export fn ses_record_expired(m: SesManager*, r: SesRecord*, now: int64) -> bool 
   return false;
 }
 
-fn ses_lc_load(m: SesManager*, tok: string, now: int64, out: SesSession*, delete_expired: bool) -> int32 {
+fn ses_lc_load(
+  m: SesManager*,
+  tok: string,
+  now: int64,
+  out: SesSession*,
+  delete_expired: bool
+) -> int32 {
   memset((rawptr)out, 0, sizeof(SesSession));
   var h: CrSha256;
   var rc: int32 = ses_token_hash(tok, &h);
@@ -89,8 +101,8 @@ fn ses_lc_load(m: SesManager*, tok: string, now: int64, out: SesSession*, delete
   return SES_OK;
 }
 
-/// SES_E_REVOKED; SES_E_ARG; SES_E_CRYPTO; or the store's error. Only
-/// owns: tok is borrowed; out is the caller's
+/// SES_E_REVOKED, SES_E_ARG, SES_E_CRYPTO, or the store's error. only
+/// owns: tok is borrowed, out is the caller's
 export fn ses_lookup(m: SesManager*, tok: string, now: int64, out: SesSession*) -> int32 {
   if (m == 0 || out == 0 || !m->ready) { return SES_E_ARG; }
   var rc: int32 = ses_lc_load(m, tok, now, out, true);
@@ -111,7 +123,7 @@ export fn ses_lookup(m: SesManager*, tok: string, now: int64, out: SesSession*) 
   return SES_OK;
 }
 
-/// owns: tok is borrowed; out is the caller's
+/// owns: tok is borrowed, out is the caller's
 export fn ses_peek(m: SesManager*, tok: string, now: int64, out: SesSession*) -> int32 {
   if (m == 0 || out == 0 || !m->ready) { return SES_E_ARG; }
   var rc: int32 = ses_lc_load(m, tok, now, out, false);
@@ -122,13 +134,13 @@ export fn ses_peek(m: SesManager*, tok: string, now: int64, out: SesSession*) ->
 }
 
 /// returns: the subject ("" when s is not live)
-/// owns: the view borrows s; copy it to keep it
+/// owns: the view borrows s, copy it to keep it
 export fn ses_subject(s: SesSession*) -> string {
   if (s == 0 || !s->live) { return ""; }
   return ses_record_subject(&s->rec);
 }
 
-/// owns: subject is borrowed; it is copied into s
+/// owns: subject is borrowed, it is copied into s
 export fn ses_set_subject(m: SesManager*, s: SesSession*, subject: string) -> int32 {
   if (m == 0 || s == 0 || !m->ready) { return SES_E_ARG; }
   if (!s->live) { return SES_E_INVALID; }
@@ -172,7 +184,7 @@ export fn ses_touch(m: SesManager*, s: SesSession*, now: int64) -> int32 {
   return ses_save(m, s);
 }
 
-/// returns: seconds (>= 0; 0 when s is not live)
+/// returns: seconds (>= 0, 0 when s is not live)
 export fn ses_max_age(m: SesManager*, s: SesSession*, now: int64) -> int64 {
   if (m == 0 || s == 0 || !s->live) { return 0; }
   var left: int64 = s->rec.abs_expires - now;
